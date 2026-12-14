@@ -1,6 +1,6 @@
 # ARTEX skill map
 
-Which skill to load, when. Twenty-five skills shipped, seventeen bound to the hunt roles, five groups.
+Which skill to load, when. Twenty-eight skills shipped, all bound to the five hunt roles, five groups.
 A skill is loaded by the agent that needs it at the moment the surface matches — not at startup, and
 not "just in case". The worker's index shows name + description only; the body costs context, so the
 rule is one skill per class.
@@ -37,6 +37,9 @@ upstream `s0ld13rr/pentestcode` on 2026-12-14. The merge rationale per upstream 
 | `web-injection` | caller input reaches SQL/NoSQL, a shell, a template engine, an XML parser, a filesystem path, an upload handler or a serializer | assess → exploit |
 | `web-access-control` | authorization or identity is the question: IDOR/BOLA/BFLA, JWT/OAuth, sessions, mass assignment, CSRF, race, tenant isolation | assess → exploit |
 | `api-security` | REST/GraphQL/WebSocket/SOAP beyond recon: authn/authz flaws, GraphQL abuse, business logic, data exposure | assess → exploit |
+| `web-client-side` | input or stored content renders in a browser: reflected/stored/DOM XSS, prototype pollution, postMessage and DOM sinks, CSP | assess → exploit |
+| `web-origin` | the origin model is the weakness: CORS misconfig, CSRF, open redirect (incl. OAuth code leak), clickjacking | assess → exploit |
+| `web-cache-desync` | a CDN/reverse proxy/shared cache fronts the app, or two HTTP parsers meet: cache poisoning, cache deception, request smuggling/desync | assess → exploit |
 | `php2shell` | an LFI/file-inclusion foothold on a PHP stack, or `session.upload_progress` is available | exploit |
 
 ## Infrastructure and cloud — when the surface is not (only) a web app
@@ -76,13 +79,17 @@ upstream `s0ld13rr/pentestcode` on 2026-12-14. The merge rationale per upstream 
   skill that exists but has no row for a role is invisible to that role, which is silent and looks
   like a model failure — check it whenever a new skill seems unused.
 
-### Bound set (2026-12-14)
+### Bound set (2026-12-14, revised)
 
-Seventeen skills are bound to planner, main agent, worker, pentest and retester:
+All twenty-eight are bound to planner (2), main agent (3), worker (4), pentest (6) and retester (8):
 
-`ad-and-lateral, api-recon, api-security, bbot-recon, cloud-attack, finding-evidence,
-finding-validator, hackerone-disclosed-techniques, mobile-android, network-services, nuclei-scan,
-operator-protocol, pentest, playwright-cli, scopesentry, web-access-control, web-injection`
+`ad-and-lateral, api-recon, api-security, bbot-recon, cloud-attack, codeaudit, edr-bypass-re,
+finding-evidence, finding-validator, ghidra, gsc-sast, hackerone-disclosed-techniques, mobile-android,
+network-services, nuclei-scan, operator-protocol, patch-diff, pentest, php2shell, playwright-cli, rea,
+scopesentry, third-party-code-review, web-access-control, web-cache-desync, web-client-side,
+web-injection, web-origin`
 
-Unbound but shipped, bound when a task type needs them: `codeaudit, edr-bypass-re, ghidra, gsc-sast,
-patch-diff, php2shell, rea, third-party-code-review`.
+Why all of them: an unbound skill is invisible and looks like a model failure (the measured cause of
+"we have all these skills but nothing fires"), and the index is names-only, so a wider set costs a few
+hundred bytes. The rule that keeps the prompt honest is not fewer visible skills — it is **one skill
+loaded per class**, stated in `operator-protocol`.

@@ -203,30 +203,27 @@ Checklist, one-line verdict each: `Secure`, `HttpOnly`, `SameSite` (`None` witho
 **Prove** with the cookie value before and after the event and the authenticated response that should have been
 refused; for fixation, the attacker-chosen value authenticating as the other identity.
 
-## 7. CSRF
+## 7. CSRF — mechanics live in `web-origin`
 
-**Only where three conditions align**: a state change, ambient cookie auth (not a bearer header), and no token
-or a token unbound to the session. With header auth this is not the class — record the negative.
-
-**Detect.** Remove the token; then send another session's token, a token from a different endpoint of the app, a
-one-character mutation, an empty value, and the token in a header when it is checked in the body (and the
-reverse). Then omit and forge `Origin`/`Referer`. Finally the method: does `POST` become `GET`, `PUT` or
-`multipart/form-data` (a form sends `text/plain` and `multipart` cross-origin without a preflight)?
-
-**Decide.** A token validated against the session is a control; one merely present, reusable across sessions or
-validated only when supplied is not. `SameSite=Lax` blocks cross-site `POST` but not a top-level `GET`
-navigation, so a state change on `GET` survives it. **Prove** with an HTML page we host that performs the action
-from a browser holding the other identity's cookie, and the state change visible on that identity — an object we
-own, changed without its owner's intent. A curl with no `Origin` is not a CSRF proof; the browser is the
-primitive.
+This class' interest in CSRF is which **identity** the forged action lands on; the token/method bypass ladder
+and the browser primitive are in `web-origin` rail 2 (one home, no duplicate list here). The authz question
+only: does the state change cross a boundary (A's cookie causes B's data to change, or a role escalation on our
+own account)? With header auth this is not the class — record the negative and the reason.
 
 ## 8. Race conditions
 
 **Fires.** A one-time or value-bearing action: redeem a coupon, apply a referral, withdraw, transfer, vote,
 claim a reward, submit an order, accept an invitation, create a unique handle.
 
-**Detect.** Send N identical requests **concurrently**, aligned to the same instant — a single-packet
-multi-request burst, or a synchronised set of connections released together. N is small (10–20); not load.
+**Detect — the widest window first, then the tightest.**
+1. **Sequential double-send** (widest window): two requests back to back. A second success proves no
+   atomic check at all — the cheap version.
+2. **Connection-reuse race**: 10–20 requests over one HTTP/1.1 keep-alive connection, released together.
+3. **Last-byte synchronisation**: send every request's headers and body except the final byte, then
+   release the last byte of all of them at once — the server processes them in the same millisecond.
+   `race-the-web`, `turbo-intruder`, or a small script holding sockets open.
+4. **Single-packet attack (HTTP/2)**: 20–30 requests multiplexed in one TCP packet via HTTP/2 frames;
+   the strongest alignment available and the only reliable one against modern servers.
 
 ```
 # shape, not a signature: N requests, one barrier, one action
@@ -235,10 +232,14 @@ for i in $(seq 1 15); do curl -s -H "Authorization: Bearer <A>" -X POST \
 ```
 
 **Decide by what moved.** A balance credited twice · two coupons on one order · a withdrawal accepted twice ·
-one invitation accepted twice · a limit of N exceeded · two handles for one name. A correct implementation
-answers one 200 and N-1 `409`/`429` — that is the control. **Prove** with the final state read back through the
-product (balance, order total, coupon count) plus the count of successful responses: the burst's responses are
-noise, the ledger is the evidence.
+one invitation accepted twice · a limit of N exceeded · two handles for one name · a vote counted twice ·
+one-time token redeemed twice. A correct implementation answers one 200 and N-1 `409`/`429`, or serialises
+the writes — that is the control, and it must be recorded. A partial effect (credit doubled but only after
+the 3rd burst) means the window is narrower: tighten the alignment before declaring it closed.
+
+**Prove** with the final state read back through the product (balance, order total, coupon count) plus the count
+of successful responses: the burst's responses are noise, the ledger is the evidence. Quote the alignment
+method used, because "concurrent" with no method is not reproducible.
 
 ## 9. Business logic
 
