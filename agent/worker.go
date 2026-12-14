@@ -409,7 +409,39 @@ func ensureRunDir(base string, taskID, intentID int64) string {
 	}
 	dir := filepath.Join(base, "tasks", strconv.FormatInt(taskID, 10), leaf)
 	makeRunDir(base, dir)
+	seedWordlist(dir)
 	return dir
+}
+
+// seedWordlist copies the curated api-recon wordlist into a run directory so the
+// worker can run it with ./wordlists/api.txt. The worker sandbox has no /app/skills
+// and no /opt/wordlists (measured 2026-12-14: task 25 workers reported the wordlist
+// absent and paused), so the panel's copy is placed in the run directory, which
+// both the panel and the sandbox can see.
+func seedWordlist(runDir string) {
+	for _, src := range []string{
+		filepath.Join("skills", "api-recon", "wordlists", "api.txt"),
+		"/app/skills/api-recon/wordlists/api.txt",
+		filepath.Join(".", "wordlists", "api.txt"),
+		"/opt/wordlists/api.txt",
+	} {
+		b, err := os.ReadFile(src)
+		if err != nil || len(b) == 0 {
+			continue
+		}
+		dstDir := filepath.Join(runDir, "wordlists")
+		if err := os.MkdirAll(dstDir, 0o775); err != nil {
+			return
+		}
+		dst := filepath.Join(dstDir, "api.txt")
+		if cur, err := os.ReadFile(dst); err == nil && len(cur) == len(b) {
+			return
+		}
+		if err := os.WriteFile(dst, b, 0o644); err != nil {
+			slog.Warn("[agent] wordlist seed failed", "dir", runDir, "err", err)
+		}
+		return
+	}
 }
 
 // EnsureRunDir is ensureRunDir for the server, which places the main agent's
