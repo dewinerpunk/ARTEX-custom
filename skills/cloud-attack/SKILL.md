@@ -1,4 +1,5 @@
 ---
+phase: "exploit"
 name: cloud-attack
 description: "Invoke this skill when a target's infrastructure is cloud-hosted or container-run: SSRF into instance metadata and the credential chain that follows, S3/Azure Blob/GCS bucket exposure and write, IAM privilege escalation by policy shape, Kubernetes API and kubelet exposure, container escape paths, CI/CD runners and secret stores, and serverless invocation abuse."
 ---

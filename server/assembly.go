@@ -234,7 +234,7 @@ func wireAgentAugment(pg *db.DB, skillDir string, hostTools func(context.Context
 		var skillNames []string
 		if reg != nil {
 			for _, s := range reg.List() {
-				skillNames = append(skillNames, s.Name)
+				skillNames = append(skillNames, skillLabel(s))
 			}
 		}
 		slices.Sort(allNames)
@@ -249,6 +249,42 @@ func wireAgentAugment(pg *db.DB, skillDir string, hostTools func(context.Context
 		}
 		return extra, def, cleanup
 	})
+}
+
+// skillLabel renders one index entry as "name [phase]" from the skill's own
+// SKILL.md frontmatter (`phase:`), so the agent sees when to load it without
+// paying for the full description. A skill without a phase renders as its name.
+func skillLabel(s skill.Skill) string {
+	if s.Dir == "" {
+		return s.Name
+	}
+	data, err := os.ReadFile(filepath.Join(s.Dir, "SKILL.md"))
+	if err != nil {
+		return s.Name
+	}
+	if p := frontmatterPhase(string(data)); p != "" {
+		return s.Name + " [" + p + "]"
+	}
+	return s.Name
+}
+
+// frontmatterPhase returns the `phase:` value of a SKILL.md's leading YAML block.
+func frontmatterPhase(doc string) string {
+	if !strings.HasPrefix(doc, "---") {
+		return ""
+	}
+	rest := doc[3:]
+	i := strings.Index(rest, "\n---")
+	if i < 0 {
+		return ""
+	}
+	for _, line := range strings.Split(rest[:i], "\n") {
+		line = strings.TrimSpace(line)
+		if v, ok := strings.CutPrefix(line, "phase:"); ok {
+			return strings.Trim(strings.TrimSpace(v), `"'`)
+		}
+	}
+	return ""
 }
 
 // logMCPFailure logs a failed MCP connect or tools/list. The error text can

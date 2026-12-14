@@ -1,4 +1,5 @@
 ---
+phase: "assess"
 name: hackerone-disclosed-techniques
 description: Hunt bugs with techniques from 12k disclosed reports.
 version: 0.1.0

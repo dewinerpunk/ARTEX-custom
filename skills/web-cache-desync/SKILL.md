@@ -1,4 +1,5 @@
 ---
+phase: "assess→exploit"
 name: web-cache-desync
 description: "Invoke this skill when a CDN, reverse proxy or shared cache sits in front of the app, or when a load balancer forwards requests to a second parser: web cache poisoning, cache deception, and HTTP request smuggling/desync (CL.TE, TE.CL, TE.TE, H2 downgrades). It carries the unkeyed-input probe, the desync detection that does not need a second victim, and the proof that a clean client receives the poisoned object."
 ---

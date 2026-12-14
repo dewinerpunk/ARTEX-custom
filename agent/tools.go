@@ -785,6 +785,15 @@ func (t *ToolSet) graphOverviewDataFor(ctx context.Context, planning bool) map[s
 		}
 	}
 	out["related_tasks"] = t.relatedTaskOverviews()
+	// reopen_candidates: ruled-out classes whose surface grew after the verdict
+	// (an asset linked later that matches the row's surface). A negative is not
+	// permanent — the endpoint shipped yesterday was never tested by last week's
+	// verdict — but reopening is the planner's decision, not the query's.
+	if t.as != nil && t.taskID > 0 {
+		if rc, err := t.as.ReopenCandidates(t.taskID, 8); err == nil && len(rc) > 0 {
+			out["reopen_candidates"] = rc
+		}
+	}
 	// coverage: a rough reference for asset test coverage — among the assets inside
 	// the scope (task_scope), the share touched by facts + by_type (total/tested per
 	// type). To see the concrete untested assets, the agent calls list_untested_assets

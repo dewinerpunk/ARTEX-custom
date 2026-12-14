@@ -1,4 +1,5 @@
 ---
+phase: "recon→exploit"
 name: mobile-android
 description: "Invoke this skill when the target ships an Android app (or a decompiled APK/IPA is available): decomposing the app into parallel test streams, reading Retrofit/OkHttp interfaces for the real API contract, transport security and pinning, auth and token storage, exported components and deep links, WebView bridges, secrets that are and are not secrets, and the backend defects an APK exposes that the web surface hides."
 ---

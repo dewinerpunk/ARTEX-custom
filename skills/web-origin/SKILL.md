@@ -1,4 +1,5 @@
 ---
+phase: "assess→exploit"
 name: web-origin
 description: "Invoke this skill when the browser's origin model is the weakness: CORS misconfiguration that lets another origin read authenticated data, CSRF on a state-changing endpoint, an open redirect usable to leak OAuth codes or API tokens, or clickjacking of a privileged action. It carries the origin-reflection probe, the CSRF conditions and bypasses, the redirect allowlist bypasses, and the cross-origin page that proves the read."
 ---

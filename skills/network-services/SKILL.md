@@ -1,4 +1,5 @@
 ---
+phase: "recon→exploit"
 name: network-services
 description: "Invoke this skill when the reachable surface is not (only) an HTTP API: port and service discovery with the right intensity tier, then service-specific enumeration and authentication bypass for SNMP, IPMI, databases (MySQL/Postgres/MSSQL/Redis/Mongo/Elastic), SMB/NFS/FTP, SSH/RDP/VNC/WinRM, mail and message queues, and the web-server/CVE layer under a web app."
 ---

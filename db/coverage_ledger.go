@@ -342,3 +342,47 @@ func CoverageCompletenessFor(status string, paused, budget, pastDeadline bool) C
 	}
 	return CoverageCompleteness{false, state, "Incomplete scan (" + state + "): the absence of a finding does not mean the target is clean; unexamined classes and open gaps were not covered."}
 }
+
+// ReopenCandidate is a ruled-out coverage row whose surface has grown since the
+// verdict was written: at least one asset was linked to the task after the row's
+// updated_at. It is the engine-side answer to "a negative is not permanent" — a
+// class ruled out on last week's endpoints is not ruled out on the endpoint the
+// developer shipped yesterday.
+type ReopenCandidate struct {
+	Surface    string    `json:"surface"`
+	RiskArea   string    `json:"risk_area"`
+	RuledOutAt time.Time `json:"ruled_out_at"`
+	NewAssets  int       `json:"new_assets"`
+}
+
+// ReopenCandidates lists ruled-out rows with at least one asset added after the
+// verdict, newest growth first. Read-only: it reopens nothing by itself, it only
+// tells the planner what is worth a second look.
+func (s *AssetStore) ReopenCandidates(taskID int64, limit int) ([]ReopenCandidate, error) {
+	if limit <= 0 {
+		limit = 8
+	}
+	rows, err := s.db.Query(`
+SELECT c.surface, c.risk_area, c.updated_at, count(*) AS new_assets
+FROM coverage_ledger c
+JOIN task_asset_links l ON l.task_id = c.task_id AND l.created_at > c.updated_at
+JOIN assets a ON a.id = l.asset_id
+WHERE c.task_id = $1 AND c.outcome = 'ruled_out'
+  AND (a.url = c.surface OR a.url LIKE c.surface || '%' OR a.domain = c.surface)
+GROUP BY c.surface, c.risk_area, c.updated_at
+ORDER BY count(*) DESC, c.updated_at DESC
+LIMIT $2`, taskID, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []ReopenCandidate
+	for rows.Next() {
+		var rc ReopenCandidate
+		if err := rows.Scan(&rc.Surface, &rc.RiskArea, &rc.RuledOutAt, &rc.NewAssets); err != nil {
+			return nil, err
+		}
+		out = append(out, rc)
+	}
+	return out, rows.Err()
+}

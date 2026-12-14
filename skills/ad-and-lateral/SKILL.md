@@ -1,4 +1,5 @@
 ---
+phase: "exploit→post"
 name: ad-and-lateral
 description: "Invoke this skill the moment any foothold exists (user-level counts) or an Active Directory/Kerberos/LDAP surface is reachable: the ACCESS -> EXHAUST -> PIVOT cycle, credential harvesting and spraying, adjacency enumeration without root, AD attack order from anonymous to domain admin, ticket and delegation abuse, and pivoting that survives a truncating channel."
 ---

@@ -1,4 +1,5 @@
 ---
+phase: "assess→exploit"
 name: web-injection
 description: "Invoke this skill when input controlled by the caller reaches a server-side interpreter: SQL/NoSQL, OS command, template engine, XML parser, filesystem path, file upload handling, or a serializer. It carries one rail per class — the signal that opens it, the decision table that picks the technique, the exact payload or command, and the artefact that proves it ran."
 ---

@@ -1,4 +1,5 @@
 ---
+phase: "assess→report"
 name: finding-validator
 description: "Invoke before a finding is written as confirmed, when a scanner or a subagent reports a bug, and when a severity is being set. It is the adversarial reviewer: it demands the reproduced artefact for the class, names the false-positive patterns that closest resemble the claim, checks that the severity sits on a proven chain and not on an inference, and refuses the findings that destroy credibility."
 ---

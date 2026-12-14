@@ -1,4 +1,5 @@
 ---
+phase: "assess→exploit"
 name: web-access-control
 description: "Invoke this skill when testing authorization and identity on a web app or API: IDOR/BOLA/BFLA, tenant isolation, JWT and OAuth weaknesses, session and cookie flaws, mass assignment, forced browsing of privileged routes, CSRF, and the race/logic bugs that let one identity act as another. It assumes two identities we control and requires the boundary to be demonstrated across them."
 ---

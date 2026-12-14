@@ -1,4 +1,5 @@
 ---
+phase: "recon"
 name: api-recon
 description: Invoke this skill when collecting a website's API endpoints.
 ---

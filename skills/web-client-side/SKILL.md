@@ -1,4 +1,5 @@
 ---
+phase: "assess→exploit"
 name: web-client-side
 description: "Invoke this skill when the caller's input or another user's content is rendered in a browser: reflected, stored or DOM XSS; client-side prototype pollution; postMessage and DOM-sink trust; CSP and browser-side bypasses. It carries the context-decision table, the payload that survives each encoder, and the browser artefact that proves execution — not a scanner guess."
 ---

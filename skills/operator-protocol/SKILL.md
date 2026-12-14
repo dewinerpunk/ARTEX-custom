@@ -1,4 +1,5 @@
 ---
+phase: "all"
 name: operator-protocol
 description: "Invoke at the start of any hunt round, before the first request, and again whenever you are about to write a fact, close a class, or claim proof. Carries the shared operator discipline: proof is a reproduced artefact, read back before claiming, the negatives ledger, confidence tags, output discipline, spend by expected value, and the parsers/wordlist rules. Every other skill inherits this one; it is never repeated inside them."
 ---
