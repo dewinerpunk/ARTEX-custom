@@ -114,6 +114,44 @@ BFLA, function level:
 - [ ] persist every confirmed finding as a replayable request (curl command or HAR artifact) so retests and the reporter can re-verify.
 - [ ] mark which findings are safe to re-run and which are one-shot (nonce or state dependent).
 
+## Additions imported from upstream (2026-12-14)
+
+Upstream `s0ld13rr/pentestcode` `playbooks/api` plus its `critic` and `webapp` briefs; kept because
+each closes a hole the phases above leave open.
+
+**Auth order, by prerequisite and noise.** Anonymous first (no session, no cookie), then one account
+we created, then a second account for the boundary, then recovered or harvested credentials. Never
+spend the round guessing at the login form before the anonymous surface is exhausted: the
+unauthenticated 200s are where missing authorization usually lives.
+
+**The boundary proof has two halves.** The same request line, sent with account A's token and account
+B's token, differing only in the token; plus the *negative control* — the object's owner requesting it
+successfully. Without the control, "A got B's object" can be explained by the object being public, and
+a reviewer will say so.
+
+**ID shapes and where they come from.** Incremental, UUID, hash, composite (`tenant:item`), and
+encrypted handles. Before brute force, take the ids the product hands you: list endpoints, exports,
+invoice PDFs, e-mail notifications, mobile push payloads, JS bundles, `Referer` headers, sitemaps and
+any admin/partner surface. Brute force is the last resort, a small bounded range, logged with the range
+tried — and if the victim's id is genuinely unobtainable, the finding records that precondition and
+caps its own severity instead of pretending otherwise.
+
+**JWT, beyond the five checks above.** `jku`/`x5u` pointing at a key set we host (and the SSRF that
+serves it), embedded `jwk` accepted without verification, algorithm confusion on the *key endpoint*
+rather than the token, `kid` used as a path or as an SQL fragment, refresh-token reuse after rotation,
+and claim escalation that changes what the token means (`role`, `tenant`, `sub`, `scope`) rather than
+what it says.
+
+**OAuth, beyond `redirect_uri`.** Path-suffix and subdomain variants that pass an exact-match check,
+`redirect_uri` with an open-redirect landing on an allowed host, code reuse after redemption, PKCE
+downgrade on a public client, implicit/hybrid token leakage, scope escalation on the token exchange,
+and **pre-account takeover**: registering an unverified e-mail at a second product that trusts the
+first product's verification.
+
+**Enumeration economics.** Rate-limit trust headers are proved once and never scaled into volume; a
+pagination ceiling is proved with the smallest `limit` that returns rows we should not see; a GraphQL
+alias overload is proved with a handful of aliases, not a load test.
+
 ## Tools
 
 | Tool | Use | Notes |
