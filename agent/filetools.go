@@ -179,6 +179,21 @@ func (w *workRoot) rel(p string) (string, error) {
 	if p == "" {
 		return ".", nil
 	}
+	// Sandbox Bash runs with the run's working directory mounted as /workspace/<leaf>
+	// where leaf == filepath.Base(w.dir) (measured 2026-12-14: agents run `cd
+	// /workspace/i1232/recon`, while the file tools' root is .../tasks/23/i1232).
+	// Map that prefix onto this work dir; a sibling intent's /workspace/<other>/...
+	// stays absolute and is refused below.
+	leaf := filepath.Base(w.dir)
+	if p == "/workspace" || p == "/workspace/"+leaf {
+		return ".", nil
+	}
+	if prefix := "/workspace/" + leaf + "/"; strings.HasPrefix(p, prefix) {
+		p = strings.TrimPrefix(p, prefix)
+		if p == "" {
+			return ".", nil
+		}
+	}
 	if filepath.IsAbs(p) {
 		r, err := filepath.Rel(w.dir, filepath.Clean(p))
 		if err != nil {

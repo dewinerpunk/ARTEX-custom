@@ -212,6 +212,27 @@ func TestConfinedFileToolsWorkInside(t *testing.T) {
 	ok("Grep", map[string]any{"pattern": "hello", "path": "in.txt", "output_mode": "count"}, "in.txt: 1")
 }
 
+// Sandbox Bash uses /workspace/<leaf>/... for the same directory the file tools
+// call w.dir. That spelling must map inside, while a sibling intent's path stays
+// refused.
+func TestConfinedFileToolsAcceptSandboxWorkspacePath(t *testing.T) {
+	f := newConfinedFixture(t)
+	leaf := filepath.Base(f.work)
+	p := "/workspace/" + leaf + "/sub/viaworkspace.txt"
+	res := f.call(t, "Write", map[string]any{"file_path": p, "content": "via workspace\n"})
+	if res.IsError {
+		t.Fatalf("Write %s refused: %s", p, res.Flatten())
+	}
+	res = f.call(t, "Read", map[string]any{"file_path": p})
+	if res.IsError || !strings.Contains(res.Flatten(), "via workspace") {
+		t.Fatalf("Read %s = %q error=%v", p, res.Flatten(), res.IsError)
+	}
+	sibling := "/workspace/other-intent/secret.txt"
+	if res := f.call(t, "Write", map[string]any{"file_path": sibling, "content": "no"}); !refused(res) {
+		t.Fatalf("sibling path %s was not refused: %s", sibling, res.Flatten())
+	}
+}
+
 // A hard link in the working directory to a file outside it is a second name for
 // that file: reading or writing through it is refused.
 func TestConfinedFileToolsRefuseHardLinks(t *testing.T) {
