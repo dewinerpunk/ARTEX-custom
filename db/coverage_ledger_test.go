@@ -3,9 +3,9 @@ package db
 import (
 	"encoding/json"
 	"reflect"
-	"strconv"
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 func TestBuildCoverageLedgerGaps(t *testing.T) {
@@ -261,12 +261,13 @@ func TestNormalizeCoverageEntry(t *testing.T) {
 	for _, c := range []struct {
 		name string
 		edit func(*CoverageEntry, int)
+		get  func(CoverageEntry) string
 		max  int
 	}{
-		{"surface", func(e *CoverageEntry, n int) { e.Surface = strings.Repeat("s", n) }, 200},
-		{"risk_area", func(e *CoverageEntry, n int) { e.RiskArea = strings.Repeat("r", n) }, 64},
-		{"evidence", func(e *CoverageEntry, n int) { e.Evidence = strings.Repeat("é", n) }, 500},
-		{"reason", func(e *CoverageEntry, n int) { e.Reason = strings.Repeat("x", n) }, 500},
+		{"surface", func(e *CoverageEntry, n int) { e.Surface = strings.Repeat("s", n) }, func(e CoverageEntry) string { return e.Surface }, 200},
+		{"risk_area", func(e *CoverageEntry, n int) { e.RiskArea = strings.Repeat("r", n) }, func(e CoverageEntry) string { return e.RiskArea }, 64},
+		{"evidence", func(e *CoverageEntry, n int) { e.Evidence = strings.Repeat("é", n) }, func(e CoverageEntry) string { return e.Evidence }, 500},
+		{"reason", func(e *CoverageEntry, n int) { e.Reason = strings.Repeat("x", n) }, func(e CoverageEntry) string { return e.Reason }, 500},
 	} {
 		at, over := ok, ok
 		c.edit(&at, c.max)
@@ -274,9 +275,11 @@ func TestNormalizeCoverageEntry(t *testing.T) {
 		if _, err := normalizeCoverageEntry(at); err != nil {
 			t.Errorf("%s at the limit refused: %v", c.name, err)
 		}
-		want := c.name + " too long (max " + strconv.Itoa(c.max) + ")"
-		if _, err := normalizeCoverageEntry(over); err == nil || err.Error() != want {
-			t.Errorf("%s over the limit: err=%v, want %q", c.name, err, want)
+		got, err := normalizeCoverageEntry(over)
+		if err != nil {
+			t.Errorf("%s over the limit refused instead of clamped: %v", c.name, err)
+		} else if n := utf8.RuneCountInString(c.get(got)); n != c.max {
+			t.Errorf("%s clamped to %d runes, want %d", c.name, n, c.max)
 		}
 	}
 	if _, err := normalizeCoverageEntry(CoverageEntry{Surface: "\n\t", RiskArea: "xss", Outcome: OutcomeReported}); err == nil {

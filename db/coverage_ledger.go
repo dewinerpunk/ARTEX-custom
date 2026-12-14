@@ -138,15 +138,25 @@ func normalizeCoverageEntry(e CoverageEntry) (CoverageEntry, error) {
 		return e, fmt.Errorf("outcome must be one of reported, no_issue_found, ruled_out, not_applicable, needs_follow_up")
 	}
 	for _, f := range []struct {
-		name, v string
-		max     int
-	}{{"surface", e.Surface, MaxCoverageSurface}, {"risk_area", e.RiskArea, MaxCoverageRiskArea},
-		{"evidence", e.Evidence, MaxCoverageEvidence}, {"reason", e.Reason, MaxCoverageReason}} {
-		if utf8.RuneCountInString(f.v) > f.max {
-			return e, fmt.Errorf("%s too long (max %d)", f.name, f.max)
-		}
+		v   *string
+		max int
+	}{{&e.Surface, MaxCoverageSurface}, {&e.RiskArea, MaxCoverageRiskArea},
+		{&e.Evidence, MaxCoverageEvidence}, {&e.Reason, MaxCoverageReason}} {
+		*f.v = clampRunes(*f.v, f.max)
 	}
 	return e, nil
+}
+
+// clampRunes cuts s to at most max runes, without splitting one. A length over a
+// column limit is clamped, never refused: the verdict is the value, and a model that
+// writes a 240-character surface has still tested the surface (measured 2026-12-14:
+// two record_coverage calls lost cells on "surface too long (max 200)").
+func clampRunes(s string, max int) string {
+	if utf8.RuneCountInString(s) <= max {
+		return s
+	}
+	r := []rune(s)
+	return strings.TrimSpace(string(r[:max]))
 }
 
 // RecordCoverage upserts the current row of (task, surface, risk_area) and appends
