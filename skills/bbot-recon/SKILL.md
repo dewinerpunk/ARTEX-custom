@@ -124,6 +124,27 @@ Route every event by `scope_distance` first:
 
 Record the scan id and output path in the task so every fact is traceable.
 
+## Stop predicates and correlation
+
+Recon ends on a measured condition, never on a feeling (imported from upstream `phases/recon` and
+the `recon` specialist brief):
+
+- **Passive exhausted** when DNS, certificate transparency, WHOIS/ASN and the OSINT sources have all
+  been queried and the last three queries produced nothing new. Three attempts per source that
+  returns nothing is enough; a fourth is budget burn.
+- **Active exhausted** when the port scan completed, services are fingerprinted, and zone-transfer
+  and virtual-host attempts have been made and recorded.
+- **Wildcard DNS** — resolve a random label first; if it resolves, hostname brute force is noise and
+  the result is a wildcard, not a discovery.
+- **CDN/WAF** — identify it, then look for the real origin through DNS history, leaked headers,
+  certificate lookups and sibling records; a CDN answer is not the origin's answer.
+
+Correlate instead of collecting: subdomain → IP → ASN → provider tells you which cloud and therefore
+which metadata and bucket shapes to try; the same IP across two brands is shared infrastructure and
+therefore lateral impact; a wildcard certificate names siblings before a wordlist does; SPF includes
+name third-party mail senders (spoofing surface, not a vulnerability). Each correlation that changes
+where to look is a fact worth writing.
+
 ## Boundaries
 
 - Never mix passive (Mode P) and active modules in the same run.
