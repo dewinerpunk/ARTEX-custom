@@ -69,8 +69,9 @@ upstream `s0ld13rr/pentestcode` on 2026-12-14. The merge rationale per upstream 
 
 - Add a skill: a directory under `skills/<kebab-name>/` with `SKILL.md` whose frontmatter carries
   `name` and `description` (the description is the only text the agent sees before loading).
-- The repo is the source of truth. `./scripts/sync-skills.sh diff|push|pull` moves the set between
-  the repo and the live panel volume; nothing else does.
+- The repo is the source of truth. Two movers, different directions: `./scripts/sync-skills.sh
+  diff|push|pull` (repo ⇄ live volume, works from macOS) and `artexctl.py skills sync|grant` in the
+  mousepad repo (host dir → container volume, and visibility binding). Nothing else touches the set.
 - Visibility: the panel's `agent_skill_visibility` table decides which skills a role may load. A
   skill that exists but has no row for a role is invisible to that role, which is silent and looks
   like a model failure — check it whenever a new skill seems unused.
