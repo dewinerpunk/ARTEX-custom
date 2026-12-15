@@ -145,10 +145,10 @@ First **accurately extract from the context the task_id, the exploration node no
 func BuiltinPromptSeeds() map[string]string {
 	return map[string]string{
 		"goals":     goalsDefaultTmpl,
-		"planner":   plannerDefaultTmpl,
+		"planner":   plannerDefaultTmpl + skillAuthGateDefault,
 		"mainagent": mainAgentDefaultTmpl,
-		"worker":    workerDefaultTmpl,
+		"worker":    workerDefaultTmpl + skillAuthGateDefault,
 		"auto":      autoDefaultTmpl,
-		"pentest":   pentestDefaultTmpl,
+		"pentest":   pentestDefaultTmpl + skillAuthGateDefault,
 	}
 }
