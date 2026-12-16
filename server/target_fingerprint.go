@@ -25,6 +25,47 @@ var (
 	fingerprintCTFConsoleRe = regexp.MustCompile(`(?i)\b(ctf|capture\s+(?:the\s+)?flag|flag\s*[1-9#]|flags\b|gablewrick|bb\s+arena|console|control\s+plane)\b`)
 )
 
+var (
+	fingerprintHeaderLineRe = regexp.MustCompile(`(?im)^[ \t]+([A-Za-z0-9-]{2,40}):[ \t]+(.+?)\s*$`)
+	fingerprintInlineHdrRe  = regexp.MustCompile(`(?i)\b(bugcrowd-id|flatmates-bugcrowd|x-bug-bounty|user-agent):\s*([^;\r\n]+)`)
+)
+
+// fingerprintHeaders reads the program's mandatory request headers from the task description/goal
+// (indented "Name: value" lines, or an inline "bugcrowd-id: ...; flatmates-bugcrowd: ..." list).
+// The launch-time fingerprint and its probe paths used to send none, so a target that answers 403
+// without identification headers was recorded as an Akamai/WAF block even though every worker
+// request (with the headers from the brief) receives 200. Only header-like names are accepted so
+// prose lines such as "TARGET: ..." are never sent as headers.
+func fingerprintHeaders(goal, desc string) map[string]string {
+	out := map[string]string{}
+	okName := func(name string) bool {
+		n := strings.ToLower(strings.TrimSpace(name))
+		return n == "user-agent" || n == "accept" || n == "accept-language" || n == "referer" ||
+			n == "origin" || strings.HasPrefix(n, "x-") || strings.Contains(n, "bugcrowd")
+	}
+	for _, text := range []string{desc, goal} {
+		for _, m := range fingerprintHeaderLineRe.FindAllStringSubmatch(text, -1) {
+			name, val := strings.TrimSpace(m[1]), strings.TrimSpace(m[2])
+			if val != "" && okName(name) {
+				out[name] = val
+			}
+		}
+		for _, m := range fingerprintInlineHdrRe.FindAllStringSubmatch(text, -1) {
+			name, val := strings.TrimSpace(m[1]), strings.TrimSpace(m[2])
+			found := false
+			for k := range out {
+				if strings.EqualFold(k, name) {
+					found = true
+				}
+			}
+			if !found && val != "" && okName(name) {
+				out[name] = val
+			}
+		}
+	}
+	return out
+}
+
 func allowFingerprintExtraProbes(goal, desc string) bool {
 	switch strings.ToLower(strings.TrimSpace(os.Getenv("ARTEX_FINGERPRINT_PROBES"))) {
 	case "1", "true", "on", "yes":
@@ -162,6 +203,10 @@ func (s *Server) FingerprintTarget(ctx context.Context, t *Task, goalURL string)
 	if err != nil {
 		return nil, 0, err
 	}
+	mandatoryHeaders := fingerprintHeaders(t.Goal, t.Description)
+	for name, value := range mandatoryHeaders {
+		req.Header.Set(name, value)
+	}
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, 0, err
@@ -233,7 +278,7 @@ func (s *Server) FingerprintTarget(ctx context.Context, t *Task, goalURL string)
 	if allowFingerprintExtraProbes(t.Goal, t.Description) {
 		originBase := cleanRoot.Scheme + "://" + cleanRoot.Host
 		for _, p := range []string{"/login", "/signup", "/app", "/docs"} {
-			st := probeHeadThenGet(reqCtx, client, originBase+p)
+			st := probeHeadThenGet(reqCtx, client, originBase+p, mandatoryHeaders)
 			probePaths[p] = st
 			probeExists[p] = st > 0 && st != http.StatusNotFound && st != http.StatusGone
 		}
@@ -335,10 +380,13 @@ func fingerprintTransport() *http.Transport {
 	return tr
 }
 
-func probeHeadThenGet(ctx context.Context, client *http.Client, target string) int {
+func probeHeadThenGet(ctx context.Context, client *http.Client, target string, headers map[string]string) int {
 	req, err := http.NewRequestWithContext(ctx, http.MethodHead, target, nil)
 	if err != nil {
 		return 0
+	}
+	for name, value := range headers {
+		req.Header.Set(name, value)
 	}
 	resp, err := client.Do(req)
 	if err == nil {
@@ -350,6 +398,9 @@ func probeHeadThenGet(ctx context.Context, client *http.Client, target string) i
 	reqGet, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
 	if err != nil {
 		return 0
+	}
+	for name, value := range headers {
+		reqGet.Header.Set(name, value)
 	}
 	respGet, err := client.Do(reqGet)
 	if err != nil {

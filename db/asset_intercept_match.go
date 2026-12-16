@@ -345,7 +345,15 @@ func (a *Asset) interceptCandidates() (domains, ips, urls []string) {
 		}
 	}
 	add(&domains, a.Domain)
-	add(&domains, a.RootDomain)
+	// RootDomain is only a fallback for assets that carry no Domain of their own. Adding it for a
+	// subdomain asset made an exact_domain block on the parent (flatmates.com.au) hit the
+	// explicitly approved child (next.flatmates.com.au) in the platform test-scope check, even
+	// though exact_domain is documented to match only the exact name. domain_suffix/fuzzy rules
+	// still see the parent through the child's own Domain ("next.flatmates.com.au" ends with the
+	// suffix).
+	if strings.TrimSpace(a.Domain) == "" {
+		add(&domains, a.RootDomain)
+	}
 	for _, d := range a.BoundDomains {
 		add(&domains, d)
 	}

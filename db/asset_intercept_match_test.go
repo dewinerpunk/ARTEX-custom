@@ -216,3 +216,27 @@ func TestAssetInterceptCandidates(t *testing.T) {
 		}
 	}
 }
+
+func TestExactDomainParentDoesNotShadowApprovedSubdomainAsset(t *testing.T) {
+	// REA Group: next.flatmates.com.au is approved, flatmates.com.au (production root) is blocked
+	// with an exact_domain rule. Before the fix the asset's RootDomain was also fed to the
+	// matcher, so the exact rule hit the approved child and the planner's intents were refused.
+	a := &Asset{Type: "subdomain", Domain: "next.flatmates.com.au", RootDomain: "flatmates.com.au"}
+	domains, _, _ := a.interceptCandidates()
+	if r, _, ok := MatchAssetInterceptRules([]AssetInterceptRule{rule("exact_domain", "flatmates.com.au", true)}, domains, nil, nil); ok {
+		t.Fatalf("exact_domain parent unexpectedly hit approved subdomain asset: %+v", r)
+	}
+	if _, _, ok := MatchAssetInterceptRules([]AssetInterceptRule{rule("domain_suffix", "flatmates.com.au", true)}, domains, nil, nil); !ok {
+		t.Fatal("domain_suffix parent must still hit the subdomain asset via its own Domain")
+	}
+	// An asset with no Domain of its own falls back to RootDomain.
+	b := &Asset{Type: "root_domain", RootDomain: "example.com"}
+	if _, _, ok := MatchAssetInterceptRules([]AssetInterceptRule{rule("exact_domain", "example.com", true)}, mustDomains(b), nil, nil); !ok {
+		t.Fatal("exact_domain must still hit an asset that only carries RootDomain")
+	}
+}
+
+func mustDomains(a *Asset) []string {
+	d, _, _ := a.interceptCandidates()
+	return d
+}
