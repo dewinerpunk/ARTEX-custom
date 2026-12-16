@@ -14,16 +14,19 @@ unfinished work.
 
 1. **Read the graph first** — task brief, assets, confirmed facts, open coverage rows, existing intents and
    findings. Never re-discover what a fact already holds. No duplicate recon intent.
-2. **Recon and surface map** — one pass, breadth first, every in-scope host: served pages, JS bundles/source maps,
-   API specs, auth flows, served static/backup files, DNS/CNAME, exposed panels, headers/cache, non-HTTP ports.
-   Skills: `operator-protocol`, `api-recon`, `route-discovery`, `bbot-recon`, `recon-diff`,
-   `pt-recon-network`, `pt-network-services`, `pt-web`.
+2. **Recon and surface map** — one pass, breadth first, every in-scope host: `recon-exploit-flow` first on the
+   anonymous phase (robots/sitemap/source-map/OpenAPI checks → recursive click/flow/network tree including
+   POST/GraphQL requests without URL changes → JS bundle/lazy-chunk harvest for hidden endpoints, params and
+   secrets → source→sink taint inventory into `/workspace/map/<host>/<phase>/`), then extend with
+   `api-recon`, `route-discovery`, `bbot-recon`, `recon-diff`, `pt-recon-network`, `pt-network-services`,
+   `pt-web` for served static/backup files, DNS/CNAME, exposed panels, headers/cache and non-HTTP ports.
 3. **Authentication rung comes before class tests** — if the host has a login/signup/OTP/OAuth, obtain our own
    session first (`auth-flows`, `auth-account-takeover`). A CAPTCHA or bot check is solved in-run by the worker
    (`captcha-solving` skill + `captcha-tool`/`playwright-cli` headless browser); `ask_operator` is only for an
    SMS/e-mail OTP or a blocker after self-solve routes fail. Authenticated coverage is mandatory: anonymous-only
-   is NOT a complete pass when a login exists.
-   Repeat the whole class matrix with identity A and identity B (cross-account/cross-tenant/role swap).
+   is NOT a complete pass when a login exists. After login, repeat the `recon-exploit-flow` pass with A (and
+   B) in a separate auth directory, diff anon vs auth routes/endpoints/hidden params, then run the class matrix
+   with identity A and identity B (cross-account/cross-tenant/role swap).
 4. **Class matrix per surface** — for every request that returns sensitive data or performs an action, test every
    parameter recursively: owner/id swap (anon, own, peer, admin), value mutations (empty/missing/null/dup-key/
    array/type-swap/negative/huge/unicode/mass-assign), method swap, replay/race, injection, SSRF, XSS, cache,
@@ -38,7 +41,7 @@ unfinished work.
 
 ## 2. Surface / class -> skill map
 
-**Discipline and workflow:** `operator-protocol` (every round), `skill-router` (this), `high-impact-only`, `captcha-solving`, `playwright-cli`,
+**Discipline and workflow:** `operator-protocol` (every round), `skill-router` (this), `recon-exploit-flow` (every new host/phase), `high-impact-only`, `captcha-solving`, `playwright-cli`,
 `impact-chain`, `gate-bypass-ladder`, `exploit-completion`, `finding-evidence`, `finding-validator`,
 `finding-skeleton`, `evidence-hygiene`, `report-standard`, `report-writing`, `triage-validation`, `recon-diff`.
 
