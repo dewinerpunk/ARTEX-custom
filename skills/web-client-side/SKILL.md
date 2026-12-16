@@ -123,6 +123,36 @@ effect (`id` output, a rendered template, a changed status code). Name the libra
   endpoint or an allowed CDN is the bypass; `base-uri` missing allows `<base href="//evil">` for
   relative scripts.
 
+## Completion ladder — sink found, render blocked (SPA / validation)
+
+A `dangerouslySetInnerHTML` / `innerHTML` sink with a write route that stored raw markup is a
+**strong stored-XSS lead**, not a closed negative. Prove the render before you write the finding:
+
+1. **Map write and read from the bundle.** Record the exact method, route, JSON shape and render
+   component. A raw `<b>` accepted in description and returned by an API is storage proof only;
+   execution needs the rendered page.
+2. **Satisfy validation by field, from its own errors.** Each 422 key names the missing field; pull
+   the exact nested shape (`*_attributes` arrays, `<key>-state-postcode` location keys, enum values)
+   from the app bundle and replay the smallest complete object. Try creating with all required
+   fields in one request instead of patching an incomplete draft.
+3. **If one helper endpoint is 500 (autocomplete, preview), use the real UI.** Drive the wizard with
+   Playwright/headless Chrome as A, fill the form through the rendered controls, publish, then open
+   the public listing URL in a clean browser as anon and as the second identity. Also try the
+   sibling object type (property `/list-place`), another listing, and `?preview=true` / preview API
+   before publishing.
+4. **Enumerate other sinks for the same stored field.** Listing title/description, property
+   description, messages/conversation bodies, inspection notes, saved-search name, profile bio,
+   report/abuse forms, email templates, admin moderation screens. A field that rejects `<` on one
+   route may be rendered raw on another; test each (write → read-back → rendered page) separately.
+5. **Payload ladder when the field accepts markup.** Start canary `<b>canary</b>`; then quote-free
+   event tags (`<img src=x onerror=...>`, `<svg onload=...>`, `<details open ontoggle=...>`,
+   `<math><mtext>`), attribute break, mXSS/sanitizer variants, `javascript:` in `href`/`src`.
+   If Akamai blocks quote+event, try slash-separated/no-space tags, HTML entities, Unicode escapes,
+   different context fields and content-types — and record which bytes were blocked vs stored.
+6. **Proof.** Browser console/DOM or listener hit with the target origin, first as A then as the
+   victim surface (anon or B). A 500 on the only route you tried is recorded as `needs_follow_up`
+   with the exact next request, never `ruled_out`.
+
 ## Completion self-check
 
 - The class is closed with a `record_coverage` row whose `technique` names the rail

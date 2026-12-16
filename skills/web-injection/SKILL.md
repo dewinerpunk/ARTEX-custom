@@ -222,6 +222,36 @@ gadget attempted and its outcome as a fact — a re-spawned worker must not re-t
    parameter of `GET /api/orders` reaches `ORDER BY` in PostgreSQL 15.3; `sort=(select 1)` returns a
    boolean differential, and `--dump` returned four rows of `users.email`".
 
+## Edge WAF 403 — the bypass ladder before calling a parameter blocked
+
+Classify the answer first: an edge block (Akamai/Fastly/Cloudflare short HTML page, ~0.2 s, no app
+headers or Rails JSON) is **not** an app negative. A 422 JSON or 500 app error means the payload
+reached the handler and usually needs a shape fix, not an evasion. Then walk these in order, one
+request per step, logging each result:
+
+1. **Find the matched token cheaply.** Send a bare `'` / `"` / `;` / `{{7*7}}` / `$ne` / `../`
+   separately; try the same char inside a normal value, with a benign keyword, and as a numeric
+   parameter. The edge often pins one classic signature; the app may still concatenate another field.
+2. **Move transport.** Same value in query → JSON body → form-urlencoded → multipart → `text/html`
+   `text/plain` body → header/cookie → path segment; swap JSON key nesting and arrays where a scalar
+   is expected. Duplicate keys (`{"a":"ok","a":"payload"}`), parameter pollution (`a=ok&a=pay`),
+   and Unicode-escaped JSON (`\u0027`, `\u003c`, `\u007b`) are different bytes to the WAF and the
+   same string to the parser.
+3. **Change the oracle, not the keyword.** Numeric-only tests need no quotes or braces: arithmetic,
+   `ORDER BY n`, `LIMIT`, boolean/`1=1`, stacked/comment forms (`/**/`, `--`, `#`), DB-specific time
+   without quote (`pg_sleep`, `sleep`, `WAITFOR`), and blind/OOB payloads via the engagement callback
+   endpoint (never rely on a non-resolving domain). For SQLi automation use the saved request file
+   (`sqlmap -r req.txt --tamper=space2comment,charencode,randomcase,between --technique=BT --level=2 --risk=2`)
+   bounded and paced; record the tamper script that changed behaviour.
+4. **Try another field and second order.** A WAF frequently screens one parameter name, form field
+   or query string: repeat once in the sibling parameter, header, filename, stored field, then
+   trigger the read/export/admin/notification that consumes it. Record the stored marker and the
+   consuming request separately.
+5. **Close truthfully.** `ruled_out` needs at least baseline + two distinct oracle families that
+   reached the app without a differential. If only the edge blocked every family tried, record
+   `blocked`/`needs_follow_up` with the exact payloads and the untried family named — never call it
+   clean after one canonical sweep.
+
 ## Completion self-check
 
 - [ ] Every class opened here is either proven with its artefact, or recorded as a negative with the

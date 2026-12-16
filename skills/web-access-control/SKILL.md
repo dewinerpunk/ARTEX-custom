@@ -53,6 +53,13 @@ not that.
 | A→B's object 401 | token rejected — auth bug, not authz; retest the session |
 | A→B's object 200 with `[]` / `null` / `{"data":{}}` | likely filtered; check totals and a sibling field |
 
+**A-only is not an authorization verdict.** Until B has a verified session, every row exercised only
+with A (even when the endpoint returns data or answers 200) is an **own-account baseline** and stays
+`needs_follow_up`, never `ruled_out` or `no_issue_found` — record the exact next A-vs-B request and
+the object ids B will own. A 401/404 on A's own member id or another id is an id-type oracle, not a
+boundary result. If B signup is blocked by a bot check, see `auth-flows` (two self-solve attempts
+max, then ONE operator-assisted solve; stop automated retry loops).
+
 ## 1. IDOR / BOLA (object level)
 
 **Fires.** Any object addressable by id: `/api/orders/1001`, `?account=`, `?doc=`, `/files/<uuid>`,

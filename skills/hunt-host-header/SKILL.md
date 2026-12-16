@@ -225,6 +225,25 @@ done
 
 ---
 
+## Proof gap: a 200 that enqueues an email is not the finding
+
+- For every password-reset / verification / magic-link request that returned 200 for our own
+  registered address, **read the delivered message from the engagement mailbox helper** and extract
+  the actual link host, scheme, path and token. Compare poisoned request vs control. If the link in
+  the email uses the injected host, record the email line and the following request; "email sent"
+  without reading the body proves nothing.
+- Callbacks: use a resolvable engagement OOB host (program OOB endpoint such as `oob.dewiner.ir`
+  when provisioned; never a public third-party service without approval). A `.invalid` canary
+  proves only in-band reflection. When `DNSLog` is disabled, use the OOB HTTP/DNS callback or read
+  the email link directly.
+- `X-Forwarded-Host` reflected into `Set-Cookie ... Domain=.attacker.invalid` is a host-trust signal,
+  not by itself ATO. Confirm the browser accepts that cookie for the target and that a security
+  consequence follows (session/CSRF/redirect/email-token); an unrelated suffix cookie is a false
+  positive. Check whether the same header changes absolute URLs in email bodies and cacheable pages.
+- A reset link whose host is attacker-controlled is proven by opening it as our own A account and
+  obtaining the reset form/token at the attacker host or by the email body showing that URL; never
+  change a real user's password. Log the token and the exact request/response.
+
 ## Chain Table
 
 | Finding | Chain to | Impact |

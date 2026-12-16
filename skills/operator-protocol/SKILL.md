@@ -80,6 +80,34 @@ upstream `resolved-vectors` ledger is used:
 - **Never mark `ruled_out` on something you merely failed to do.** "No payload succeeded" is a
   note; "eight payload families tested, all reflected inert, CSP blocks inline" is a verdict.
 
+## 4a. Depth gate — what closes a class and what stays open
+
+Closing a row `ruled_out` / `no_issue_found` requires evidence that the class was actually tested
+deeply, not that one request failed:
+
+- **Baseline + control + every applicable input family.** One payload on one endpoint never closes a
+  class. State the families tried (for injection: quote/boolean/time/OOB/numeric/type-confusion;
+  for access control: own/peer/anon/role swap per object; for XSS: the sink context and encoding).
+- **A non-answer is not a negative.** Edge WAF 403, validation 422, 500 SPA shell, timeout, a
+  resolver refusal, or own-id 401/404 are **blocked**: record `needs_follow_up` with the exact
+  request and the **next unblocked family**, and run the class skill's bypass/completion ladder
+  before leaving it. "Akamai blocked canonical payloads" is a fact about the edge, never "not
+  vulnerable".
+- **Unblock the channel before declaring defeat.** A 500 on one endpoint or an autocomplete surface
+  does not close a lead: switch channel — drive the real UI with headless browser/Playwright, copy
+  the exact JSON shape from the JS bundle, satisfy each validator error by its field name, try the
+  sibling object type or render surface. A static sink plus an accepted stored write is a strong
+  lead; keep it open with a named next request.
+- **Callbacks need a reachable listener.** When `DNSLog` is disabled, use the engagement's OOB
+  callback endpoint (program OOB host / mailbox / `oob.dewiner.ir` where provisioned) and record the
+  received hit. Unresolvable canary domains prove only in-band reflection, never SSRF or blind XSS.
+- **Own-account state hygiene.** Before and after any write/mutation test, snapshot the account
+  flags that gate the rest of the matrix (`is_active`, `is_deactivated`, `mobile_verified`, plan,
+  role). Do not call an endpoint named deactivate/delete unless that exact hypothesis requires it;
+  restore after the test; if a flag flips unexpectedly, record the before/after and recovery step.
+- **Deep is not spam.** Cap attempts per family, log each payload+response verdict once, and never
+  repeat an identical payload. Escalate by changing a variable, not by resending.
+
 ## 5. Confidence, with an action attached
 
 Tag every conclusion, one token, in the fact's summary:

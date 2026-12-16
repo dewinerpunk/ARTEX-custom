@@ -19,8 +19,10 @@ unfinished work.
    Skills: `operator-protocol`, `api-recon`, `route-discovery`, `bbot-recon`, `recon-diff`,
    `pt-recon-network`, `pt-network-services`, `pt-web`.
 3. **Authentication rung comes before class tests** — if the host has a login/signup/OTP/OAuth, obtain our own
-   session first (`auth-flows`, `auth-account-takeover`, `ask_operator` only for an OTP/captcha the operator
-   must pass). Authenticated coverage is mandatory: anonymous-only is NOT a complete pass when a login exists.
+   session first (`auth-flows`, `auth-account-takeover`). A CAPTCHA or bot check is solved in-run by the worker
+   (`captcha-solving` skill + `captcha-tool`/`playwright-cli` headless browser); `ask_operator` is only for an
+   SMS/e-mail OTP or a blocker after self-solve routes fail. Authenticated coverage is mandatory: anonymous-only
+   is NOT a complete pass when a login exists.
    Repeat the whole class matrix with identity A and identity B (cross-account/cross-tenant/role swap).
 4. **Class matrix per surface** — for every request that returns sensitive data or performs an action, test every
    parameter recursively: owner/id swap (anon, own, peer, admin), value mutations (empty/missing/null/dup-key/
@@ -36,14 +38,14 @@ unfinished work.
 
 ## 2. Surface / class -> skill map
 
-**Discipline and workflow:** `operator-protocol` (every round), `skill-router` (this), `high-impact-only`,
+**Discipline and workflow:** `operator-protocol` (every round), `skill-router` (this), `high-impact-only`, `captcha-solving`, `playwright-cli`,
 `impact-chain`, `gate-bypass-ladder`, `exploit-completion`, `finding-evidence`, `finding-validator`,
 `finding-skeleton`, `evidence-hygiene`, `report-standard`, `report-writing`, `triage-validation`, `recon-diff`.
 
 **Recon, surface, API:** `api-recon`, `route-discovery`, `bbot-recon`, `api-security`, `hunt-shadow-api`,
 `pt-recon-network`, `pt-network-services`, `pt-tooling`, `pt-web`, `asset-programme`.
 
-**Web access control / auth:** `web-access-control`, `access-control`, `auth-flows`, `auth-account-takeover`,
+**Web access control / auth:** `web-access-control`, `access-control`, `auth-flows`, `auth-account-takeover`, `captcha-solving`, `playwright-cli`,
 `hunt-session`, `hunt-mfa-bypass`, `framework-auth-bypass`, `hunt-host-header`, `power-pages-object-auth`,
 `h1-access-control`, `h1-auth-session`, `h1-framework-auth-bypass`.
 
@@ -85,6 +87,13 @@ unfinished work.
 - **Query before acting; write the delta.** Every fact/verdict carries `[CONFIRMED]`/`[LIKELY]`/`[UNVERIFIED]`
   and the technique/skill applied (`skill:<name>`).
 - **Stop a class with an exact negative request** once its gate is named and the bypass routes are recorded.
+- **Lead debt beats new breadth.** A `needs_follow_up` row with a named blocker (a static
+  `dangerouslySetInnerHTML` sink + stored markup, a WAF-blocked parameter with untried families, a
+  B-identity-gated access-control row) is the next intent's first target with one concrete request;
+  do not open a fresh breadth intent while a strong lead is unresolved. An edge 403, 422, 500 SPA
+  shell or own-object 401 is not a negative — record the next request, not `ruled_out`.
+- **Parallelism is a budget choice.** At most two worker intents on one host at a time; each names
+  its hypothesis and done-when, and does not duplicate an already-closed anonymous surface.
 - **Authenticated outcome is the goal:** prove the strongest role/tenant/object the bug reaches, not just a 200.
 
 ## 4. Output every intent must leave behind

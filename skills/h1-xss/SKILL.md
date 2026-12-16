@@ -52,6 +52,24 @@ built JS with it (146336 Slack).
 5. Blind XSS: plant the canary where a privileged user (support, admin, triager) will render it,
    and keep the callback low-noise.
 
+## When the sink is found but the render is blocked (stored XSS in an SPA)
+- A bundle sink (`dangerouslySetInnerHTML`, `innerHTML`, markdown renderer) + a write route that
+  stored raw markup is a **strong lead**, not `ruled_out`. Keep the coverage row `needs_follow_up`
+  with the next request named.
+- Complete the object so the page renders: read each 422 validation field, copy the exact nested
+  JSON shape from the bundle, or drive the real form with Playwright/headless Chrome as A. If one
+  helper (`/autocomplete`, preview) returns a 500, use the sibling object type or the public page.
+- Try the other render surfaces for the same value (listing description/title, messages,
+  inspection notes, saved-search name, admin moderation, email/export). A field that escapes on one
+  screen may render raw on another.
+- Payload ladder at the accepting field: `<b>canary</b>` → quote-free event tags
+  (`<img src=x onerror=...>`, `<svg onload=...>`, `<details open ontoggle=...>`) → attribute break
+  → mXSS/sanitizer variants → `javascript:` URLs in href/src. If the WAF blocks quote+event, try
+  no-space/slash syntax, entities, unicode escapes and the sibling field; log which family was
+  blocked vs stored.
+- Prove execution in a browser DOM as A and on the victim surface (anon or second identity), not
+  from JSON read-back.
+
 ## Severity guide
 Reflected, needs victim to click and paste: Low. Reflected with a one-click delivery link:
 Medium. Stored, any user who views a page: High (this is the $1,500-3,500 band). Stored on an

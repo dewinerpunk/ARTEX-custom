@@ -31,6 +31,14 @@ blocked.
 4. **Engagement mailbox** — an approved mailbox the worker can read via a provided helper, scoped to
    this engagement only. Only when the operator has provisioned it.
 
+**Second identity B is the class unlock.** When signup is blocked by reCAPTCHA/bot checks, try the
+normal headless self-solve with at most **two fresh sessions**. If Google answers "Try again later /
+automated queries" or the audio/image challenge yields no token, stop automated retries immediately
+(no reload loops), append the exact response as the blocker, and call `ask_operator` **once** for an
+operator-assisted solve or handoff. In parallel, check one alternate registration surface (webview
+or mobile join route, email signup) — never reuse A's phone/e-mail for B. Save B's verified jar to
+`sessions/B.jar` and re-open every A-only authz row as a needs-follow-up row on A-vs-B.
+
 If every rung fails, record a `blocked` fact naming the exact wall (status code, body, which rung) —
 never a vague "needs auth".
 
@@ -38,6 +46,9 @@ never a vague "needs auth".
 
 - One directory per identity: `sessions/A.jar`, `sessions/B.jar`; never paste tokens into fact text.
 - Verify each session before testing: a page or endpoint that echoes the account identifier.
+- Snapshot the account's state flags before any mutation-heavy intent (`is_active`, `is_deactivated`,
+  `mobile_verified`, plan/role) and after it; never call an endpoint whose name is deactivate/delete
+  unless that exact hypothesis is under test, and record/restore any flip before peers continue.
 - Capture the session's expiry behaviour (cookie Max-Age, token `exp`); refresh before a long matrix.
 
 ## The hand-off
